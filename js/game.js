@@ -94,16 +94,16 @@
     _startSongClock() {
       const level = this.levels[this.currentLevelIndex] || this.levels[0];
       const secondsPerBeat = 60 / level.bpm;
-      const totalBeats = 32;
-      const startOffsetBeats = 2;
+      const pattern = Array.isArray(level.attackPattern) ? level.attackPattern : [];
 
       this.notes = [];
-      for (let i = 0; i < totalBeats; i += 1) {
+      for (let i = 0; i < pattern.length; i += 1) {
+        const entry = pattern[i];
         this.notes.push({
           id: i,
-          lane: i % this.config.BOARD.LANE_COUNT,
-          beat: startOffsetBeats + i,
-          time: (startOffsetBeats + i) * secondsPerBeat
+          lane: entry.lane,
+          beat: entry.beat,
+          time: entry.beat * secondsPerBeat
         });
       }
 

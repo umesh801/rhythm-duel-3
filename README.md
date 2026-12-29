@@ -8,6 +8,7 @@ A plain JavaScript 2D canvas rhythm game rendered on a `960x600` canvas.
 - Input tracking: `D`, `F`, `J`, `K`, `Space`, `P`, `R` (and `Enter` to start/restart), ignores key repeat, prevents page scroll, and clears keys on window blur.
 - Arena rendering: Canvas-drawn player, opponent, 4 lanes (`D`, `F`, `J`, `K` with press feedback), and glowing hit line.
 - Audio timing: Notes are timed from `AudioContext.currentTime` using the level's BPM, initialized only after a click or key press.
+- Attack patterns: Each level stores `{ beat, lane }` arrays in `js/levels.js` that spawn falling notes reaching the hit line on beat.
 
 ## Project Structure
 - `index.html` — Entry page containing the `960x600` `<canvas>`.
