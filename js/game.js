@@ -33,6 +33,7 @@
       this.combo = 0;
       this.score = 0;
       this.matchTime = 0;
+      this.hazard = null;
 
       this._onFirstGesture = this._handleFirstGesture.bind(this);
 
@@ -155,6 +156,19 @@
 
       this.phaseEndTime = maxTime + leadTime;
 
+      if (level.hasHazard && level.hazard) {
+        this.hazard = {
+          lane: level.hazard.lane,
+          warnTime: level.hazard.warnBeat * secondsPerBeat,
+          activeTime: level.hazard.activeBeat * secondsPerBeat,
+          warned: false,
+          active: false,
+          cleared: false
+        };
+      } else {
+        this.hazard = null;
+      }
+
       const audioCtx = this._ensureAudio();
       this.songStartTime = audioCtx ? audioCtx.currentTime : this.elapsed;
       this.pauseStartTime = 0;
@@ -167,6 +181,7 @@
       this.combo = 0;
       this.score = 0;
       this.matchTime = 0;
+      this.hazard = null;
       this.lastJudgement = null;
       this.judgementTimer = 0;
       this._startTurnPhase(this.config.PHASES.LISTEN);
@@ -235,9 +250,26 @@
           }
         }
       } else if (this.turnPhase === PHASES.COUNTER) {
+        if (this.hazard && !this.hazard.cleared) {
+          if (this.songTime >= this.hazard.warnTime) {
+            this.hazard.warned = true;
+          }
+          if (this.songTime >= this.hazard.activeTime) {
+            this.hazard.active = true;
+          }
+          if (this.input.wasPressed("Space") && (this.hazard.warned || this.hazard.active)) {
+            this.hazard.cleared = true;
+            this.hazard.warned = false;
+            this.hazard.active = false;
+          }
+        }
+
         const laneCodes = this.config.LANE_CODES;
         for (let lane = 0; lane < laneCodes.length; lane += 1) {
           if (this.input.wasPressed(laneCodes[lane])) {
+            if (this.hazard && this.hazard.active && this.hazard.lane === lane) {
+              continue;
+            }
             this._playTone(lane, false);
             let candidate = null;
             let bestDiff = Infinity;
@@ -529,6 +561,39 @@
       const approach = this.config.NOTE_APPROACH_TIME;
       const travelDistance = board.HIT_LINE_Y - board.LANE_TOP_Y;
       const laneColors = [colors.CYAN, colors.GOLD, colors.GOLD, colors.MAGENTA];
+
+      if (
+        this.turnPhase === this.config.PHASES.COUNTER &&
+        this.hazard &&
+        !this.hazard.cleared &&
+        (this.hazard.warned || this.hazard.active)
+      ) {
+        const hx = board.START_X + this.hazard.lane * board.LANE_WIDTH;
+        const hh = board.LANE_BOTTOM_Y - board.LANE_TOP_Y;
+        ctx.save();
+        ctx.fillStyle = this.hazard.active
+          ? "rgba(255, 45, 149, 0.34)"
+          : "rgba(255, 209, 102, 0.2)";
+        ctx.fillRect(hx + 2, board.LANE_TOP_Y + 2, board.LANE_WIDTH - 4, hh - 4);
+        ctx.strokeStyle = this.hazard.active ? colors.MAGENTA : colors.GOLD;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(hx + 2, board.LANE_TOP_Y + 2, board.LANE_WIDTH - 4, hh - 4);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = "800 12px system-ui, -apple-system, Segoe UI, sans-serif";
+        ctx.fillStyle = this.hazard.active ? colors.WHITE : colors.GOLD;
+        ctx.fillText(
+          this.hazard.active ? "BLOCKED" : "WARN",
+          hx + board.LANE_WIDTH * 0.5,
+          board.LANE_TOP_Y + hh * 0.5 - 10
+        );
+        ctx.fillText(
+          "SPACE",
+          hx + board.LANE_WIDTH * 0.5,
+          board.LANE_TOP_Y + hh * 0.5 + 10
+        );
+        ctx.restore();
+      }
 
       for (let i = 0; i < this.notes.length; i += 1) {
         const note = this.notes[i];

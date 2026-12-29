@@ -15,6 +15,7 @@ A plain JavaScript 2D canvas rhythm game rendered on a `960x600` canvas.
 - HUD: Displays both HP bars, score, combo, level, match timer (`MM:SS`, stops while paused), and `LISTEN` / `COUNTER` phase.
 - Overlays & reset: Styled `PAUSED`, `WIN`, and `LOSE` overlays. `R` resets HP, combo, score, notes, timer, and beat clock; pause/resume keeps notes in sync with the audio clock.
 - Level 1 tuning: All patterns live in `js/levels.js`; Level 1 runs at `80 BPM` with 2 active lanes (`D`/`F`), a 4-note pattern, and on-screen key hints during `COUNTER`.
+- Level 2 hazard: Runs at `90 BPM` with 4 lanes and a warned lane hazard that blocks the lane until cleared with `Space`.
 
 ## Project Structure
 - `index.html` — Entry page containing the `960x600` `<canvas>`.

@@ -21,23 +21,25 @@
     Object.freeze({
       id: 2,
       name: "Neon Stride",
-      bpm: 112,
+      bpm: 90,
       accent: "#3df5b5",
+      activeLanes: 4,
+      keyHints: false,
+      hasHazard: true,
+      hazard: Object.freeze({
+        warnBeat: 1.5,
+        activeBeat: 3,
+        lane: 2
+      }),
       attackPattern: Object.freeze([
         { beat: 2, lane: 0 },
-        { beat: 2.5, lane: 1 },
-        { beat: 3, lane: 2 },
-        { beat: 4, lane: 3 },
-        { beat: 4.5, lane: 2 },
-        { beat: 5, lane: 1 },
-        { beat: 6, lane: 0 },
-        { beat: 6.5, lane: 3 },
-        { beat: 7, lane: 1 },
-        { beat: 8, lane: 2 },
-        { beat: 8.5, lane: 0 },
-        { beat: 9, lane: 3 },
-        { beat: 10, lane: 1 },
-        { beat: 10.5, lane: 2 }
+        { beat: 3, lane: 1 },
+        { beat: 4, lane: 2 },
+        { beat: 5, lane: 3 },
+        { beat: 6, lane: 1 },
+        { beat: 7, lane: 2 },
+        { beat: 8, lane: 0 },
+        { beat: 9, lane: 3 }
       ])
     }),
     Object.freeze({
