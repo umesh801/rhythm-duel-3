@@ -171,6 +171,9 @@
     }
 
     start() {
+      if (this.rafId !== null) {
+        return;
+      }
       this.input.attach();
       this.canvas.addEventListener("click", this._onCanvasClick);
       window.addEventListener("pointerdown", this._onFirstGesture);
@@ -351,7 +354,6 @@
       this.sparks = [];
       this.comboPulse = 0;
 
-      this.muted = false;
       this.showHowToPlay = false;
       this.lastJudgement = null;
       this.judgementTimer = 0;
