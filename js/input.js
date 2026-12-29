@@ -11,6 +11,8 @@
     "Space",
     "KeyP",
     "KeyR",
+    "KeyM",
+    "KeyH",
     "Enter",
     "ArrowLeft",
     "ArrowRight"

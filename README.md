@@ -21,6 +21,7 @@ A plain JavaScript 2D canvas rhythm game rendered on a `960x600` canvas.
 - Level 5 boss: Runs at `135 BPM` across 3 escalating stages with long patterns, multiple lane hazards, double notes, and fake-outs.
 - Level select & save: Select unlocked levels on the menu (`←`/`→` or click). Unlock order and best scores persist in `localStorage` inside `try/catch`.
 - Visual juice: Lane flashes, radial hit sparks, duelist attack/counter lunge & recoil animations, and a scaling combo pulse.
+- Audio SFX & How to Play: Synthesized Web Audio beeps for `action`, `success`, `damage`, and `win` (unlocked on first user gesture), `M` to mute, and `H` on the menu for the How to Play screen.
 
 ## Project Structure
 - `index.html` — Entry page containing the `960x600` `<canvas>`.

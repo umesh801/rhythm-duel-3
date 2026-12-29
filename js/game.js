@@ -41,6 +41,9 @@
       this.sparks = [];
       this.comboPulse = 0;
 
+      this.muted = false;
+      this.showHowToPlay = false;
+
       this.storageKey = "rhythm_duel_save_v1";
       this.unlockedLevel = 1;
       this.bestScores = {};
@@ -209,7 +212,7 @@
 
     _playTone(lane, isOpponent) {
       const audioCtx = this.audioCtx;
-      if (!audioCtx || audioCtx.state !== "running") {
+      if (this.muted || !audioCtx || audioCtx.state !== "running") {
         return;
       }
       const now = audioCtx.currentTime;
@@ -228,6 +231,42 @@
       gain.connect(audioCtx.destination);
       osc.start(now);
       osc.stop(now + 0.18);
+    }
+
+    _playSfx(type) {
+      const audioCtx = this.audioCtx;
+      if (this.muted || !audioCtx || audioCtx.state !== "running") {
+        return;
+      }
+      const now = audioCtx.currentTime;
+
+      const beep = function (freq, startOffset, duration, wave, peakGain) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = wave;
+        osc.frequency.setValueAtTime(freq, now + startOffset);
+        gain.gain.setValueAtTime(0.001, now + startOffset);
+        gain.gain.exponentialRampToValueAtTime(peakGain, now + startOffset + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + startOffset);
+        osc.stop(now + startOffset + duration + 0.02);
+      };
+
+      if (type === "action") {
+        beep(520, 0, 0.08, "sine", 0.09);
+      } else if (type === "success") {
+        beep(587.33, 0, 0.08, "triangle", 0.1);
+        beep(880, 0.06, 0.1, "triangle", 0.1);
+      } else if (type === "damage") {
+        beep(180, 0, 0.14, "sawtooth", 0.09);
+        beep(130, 0.07, 0.14, "sawtooth", 0.08);
+      } else if (type === "win") {
+        beep(523.25, 0, 0.12, "triangle", 0.11);
+        beep(659.25, 0.1, 0.12, "triangle", 0.11);
+        beep(783.99, 0.2, 0.22, "triangle", 0.12);
+      }
     }
 
     _startTurnPhase(phase) {
@@ -311,6 +350,9 @@
       this.laneFlash = [0, 0, 0, 0];
       this.sparks = [];
       this.comboPulse = 0;
+
+      this.muted = false;
+      this.showHowToPlay = false;
       this.lastJudgement = null;
       this.judgementTimer = 0;
       this._startTurnPhase(this.config.PHASES.LISTEN);
@@ -349,6 +391,7 @@
         this.player.triggerAnim("attack", 0.22);
         this.opponent.triggerAnim("hurt", 0.22);
         this.laneFlash[note.lane] = 1;
+        this._playSfx("success");
         this.sparks.push(
           ...window.RhythmDuel.Entities.spawnHitSparks(
             this.config.BOARD.START_X + note.lane * this.config.BOARD.LANE_WIDTH + this.config.BOARD.LANE_WIDTH * 0.5,
@@ -379,6 +422,7 @@
         this.comboPulse = 0;
         this.playerHp = Math.max(0, this.playerHp - combat.MISS_DAMAGE);
         this.player.triggerAnim("hurt", 0.22);
+        this._playSfx("damage");
         this.sparks.push(
           ...window.RhythmDuel.Entities.spawnHitSparks(
             this.config.BOARD.START_X + note.lane * this.config.BOARD.LANE_WIDTH + this.config.BOARD.LANE_WIDTH * 0.5,
@@ -391,6 +435,7 @@
 
       if (this.opponentHp <= 0) {
         this._recordLevelWin();
+        this._playSfx("win");
         this.setState(STATES.WIN);
       } else if (this.playerHp <= 0) {
         this.setState(STATES.LOSE);
@@ -432,6 +477,7 @@
             hz.cleared = true;
             hz.warned = false;
             hz.active = false;
+            this._playSfx("action");
           }
         }
 
@@ -531,17 +577,33 @@
     _handleStateInput() {
       const STATES = this.config.STATES;
 
-      if (this.state === STATES.MENU) {
+      if (this.input.wasPressed("KeyM")) {
+        this.muted = !this.muted;
+      }
+
+      if (this.input.wasPressed("KeyH") && this.state === STATES.MENU) {
+        this.showHowToPlay = !this.showHowToPlay;
+        this._playSfx("action");
+      }
+
+      if (this.state === STATES.MENU && !this.showHowToPlay) {
         if (this.input.wasPressed("ArrowLeft")) {
           this.currentLevelIndex = Math.max(0, this.currentLevelIndex - 1);
+          this._playSfx("action");
         }
         if (this.input.wasPressed("ArrowRight")) {
           const maxIndex = Math.max(0, Math.min(this.unlockedLevel, this.levels.length) - 1);
           this.currentLevelIndex = Math.min(maxIndex, this.currentLevelIndex + 1);
+          this._playSfx("action");
         }
       }
 
       if (this.input.wasPressed("Enter")) {
+        if (this.state === STATES.MENU && this.showHowToPlay) {
+          this.showHowToPlay = false;
+          this._playSfx("action");
+          return;
+        }
         if (
           this.state === STATES.MENU ||
           this.state === STATES.WIN ||
@@ -549,6 +611,7 @@
         ) {
           this.setState(STATES.PLAYING);
           this._startSongClock();
+          this._playSfx("action");
         }
       }
 
@@ -808,8 +871,67 @@
 
       ctx.font = "600 13px system-ui, -apple-system, Segoe UI, sans-serif";
       ctx.fillStyle = colors.MUTED;
-      ctx.fillText("← / → OR CLICK TO SELECT LEVEL", centerX, 514);
+      ctx.fillText(
+        "← / → OR CLICK TO SELECT   •   H: HOW TO PLAY   •   M: " +
+          (this.muted ? "UNMUTE" : "MUTE"),
+        centerX,
+        514
+      );
 
+      if (this.showHowToPlay) {
+        this._drawHowToPlayOverlay(ctx, width, height, colors);
+      }
+
+      ctx.restore();
+    }
+
+    _drawHowToPlayOverlay(ctx, width, height, colors) {
+      ctx.save();
+      ctx.fillStyle = "rgba(9, 7, 20, 0.84)";
+      ctx.fillRect(0, 0, width, height);
+
+      const boxW = 540;
+      const boxH = 310;
+      const boxX = (width - boxW) * 0.5;
+      const boxY = (height - boxH) * 0.5;
+
+      ctx.fillStyle = "rgba(17, 12, 38, 0.96)";
+      ctx.strokeStyle = colors.CYAN;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxW, boxH, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = "900 32px system-ui, -apple-system, Segoe UI, sans-serif";
+      ctx.fillStyle = colors.WHITE;
+      ctx.fillText("HOW TO PLAY", width * 0.5, boxY + 44);
+
+      const rows = [
+        ["D / F / J / K", "Play notes on beat"],
+        ["SPACE", "Clear hazard"],
+        ["P", "Pause / Resume"],
+        ["R", "Restart"],
+        ["M", "Mute / Unmute"]
+      ];
+
+      ctx.font = "700 17px system-ui, -apple-system, Segoe UI, sans-serif";
+      for (let i = 0; i < rows.length; i += 1) {
+        const ry = boxY + 100 + i * 34;
+        ctx.textAlign = "right";
+        ctx.fillStyle = colors.GOLD;
+        ctx.fillText(rows[i][0], width * 0.5 - 16, ry);
+        ctx.textAlign = "left";
+        ctx.fillStyle = colors.WHITE;
+        ctx.fillText(rows[i][1], width * 0.5 + 16, ry);
+      }
+
+      ctx.textAlign = "center";
+      ctx.font = "700 14px system-ui, -apple-system, Segoe UI, sans-serif";
+      ctx.fillStyle = colors.CYAN;
+      ctx.fillText("PRESS H OR ENTER TO CLOSE", width * 0.5, boxY + boxH - 26);
       ctx.restore();
     }
 
@@ -1068,7 +1190,11 @@
       ctx.fillStyle = colors.GOLD;
       ctx.fillText("TIME: " + this._formatTime(this.matchTime), width - 18, 20);
       ctx.fillStyle = colors.MUTED;
-      ctx.fillText("P: PAUSE  •  R: RESET", width - 18, 40);
+      ctx.fillText(
+        "P: PAUSE  •  R: RESET  •  " + (this.muted ? "M: MUTED" : "M: MUTE"),
+        width - 18,
+        40
+      );
       ctx.restore();
     }
 
