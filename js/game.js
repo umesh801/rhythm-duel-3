@@ -317,13 +317,31 @@
 
       if (this.input.wasPressed("KeyP")) {
         if (this.state === STATES.PLAYING) {
-          this.pauseStartTime = this.audioCtx ? this.audioCtx.currentTime : this.elapsed;
+          this.pauseStartTime =
+            this.audioCtx && this.audioCtx.state === "running"
+              ? this.audioCtx.currentTime
+              : this.elapsed;
           this.setState(STATES.PAUSED);
         } else if (this.state === STATES.PAUSED) {
-          const now = this.audioCtx ? this.audioCtx.currentTime : this.elapsed;
+          const now =
+            this.audioCtx && this.audioCtx.state === "running"
+              ? this.audioCtx.currentTime
+              : this.elapsed;
           this.songStartTime += now - this.pauseStartTime;
           this.pauseStartTime = 0;
           this.setState(STATES.PLAYING);
+        }
+      }
+
+      if (this.input.wasPressed("KeyR")) {
+        if (
+          this.state === STATES.PLAYING ||
+          this.state === STATES.PAUSED ||
+          this.state === STATES.WIN ||
+          this.state === STATES.LOSE
+        ) {
+          this.setState(STATES.PLAYING);
+          this._startSongClock();
         }
       }
     }
@@ -376,13 +394,37 @@
       } else if (this.state === STATES.PAUSED) {
         this._drawArenaScene(ctx, colors);
         this._drawPlayingHUD(ctx, width, height, colors);
-        this._drawStatusOverlay(ctx, width, height, colors, "PAUSED", "PRESS P TO RESUME", colors.GOLD);
+        this._drawStatusOverlay(
+          ctx,
+          width,
+          height,
+          colors,
+          "PAUSED",
+          "P: RESUME   •   R: RESTART",
+          colors.GOLD
+        );
       } else if (this.state === STATES.WIN) {
         this._drawArenaScene(ctx, colors);
-        this._drawStatusOverlay(ctx, width, height, colors, "YOU WIN", "PRESS ENTER TO PLAY AGAIN", colors.CYAN);
+        this._drawStatusOverlay(
+          ctx,
+          width,
+          height,
+          colors,
+          "YOU WIN",
+          "ENTER: PLAY AGAIN   •   R: RESTART",
+          colors.CYAN
+        );
       } else if (this.state === STATES.LOSE) {
         this._drawArenaScene(ctx, colors);
-        this._drawStatusOverlay(ctx, width, height, colors, "YOU LOSE", "PRESS ENTER TO RETRY", colors.MAGENTA);
+        this._drawStatusOverlay(
+          ctx,
+          width,
+          height,
+          colors,
+          "YOU LOSE",
+          "ENTER: RETRY   •   R: RESTART",
+          colors.MAGENTA
+        );
       }
     }
 
@@ -648,7 +690,7 @@
       ctx.fillStyle = colors.GOLD;
       ctx.fillText("TIME: " + this._formatTime(this.matchTime), width - 18, 20);
       ctx.fillStyle = colors.MUTED;
-      ctx.fillText("P: PAUSE", width - 18, 40);
+      ctx.fillText("P: PAUSE  •  R: RESET", width - 18, 40);
       ctx.restore();
     }
 
@@ -657,19 +699,32 @@
       ctx.fillStyle = "rgba(9, 7, 20, 0.72)";
       ctx.fillRect(0, 0, width, height);
 
+      const boxW = 500;
+      const boxH = 190;
+      const boxX = (width - boxW) * 0.5;
+      const boxY = (height - boxH) * 0.5;
+
+      ctx.fillStyle = "rgba(17, 12, 38, 0.92)";
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxW, boxH, 14);
+      ctx.fill();
+      ctx.stroke();
+
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
-      ctx.font = "900 64px system-ui, -apple-system, Segoe UI, sans-serif";
+      ctx.font = "900 58px system-ui, -apple-system, Segoe UI, sans-serif";
       ctx.shadowColor = accent;
       ctx.shadowBlur = 18;
       ctx.fillStyle = colors.WHITE;
-      ctx.fillText(heading, width * 0.5, height * 0.44);
+      ctx.fillText(heading, width * 0.5, boxY + 72);
 
       ctx.shadowBlur = 0;
-      ctx.font = "700 20px system-ui, -apple-system, Segoe UI, sans-serif";
+      ctx.font = "700 18px system-ui, -apple-system, Segoe UI, sans-serif";
       ctx.fillStyle = accent;
-      ctx.fillText(subtext, width * 0.5, height * 0.56);
+      ctx.fillText(subtext, width * 0.5, boxY + 138);
       ctx.restore();
     }
   }
