@@ -35,6 +35,7 @@
       this.matchTime = 0;
       this.hazard = null;
       this.hazards = [];
+      this.bossStageIndex = 0;
 
       this._onFirstGesture = this._handleFirstGesture.bind(this);
 
@@ -130,7 +131,15 @@
     _startTurnPhase(phase) {
       const level = this.levels[this.currentLevelIndex] || this.levels[0];
       const secondsPerBeat = 60 / level.bpm;
-      const pattern = Array.isArray(level.attackPattern) ? level.attackPattern : [];
+      const activeStage =
+        level.isBoss && Array.isArray(level.stages) && level.stages.length > 0
+          ? level.stages[this.bossStageIndex % level.stages.length]
+          : null;
+      const pattern = activeStage
+        ? activeStage.attackPattern
+        : Array.isArray(level.attackPattern)
+          ? level.attackPattern
+          : [];
       const leadTime = 1.0 * secondsPerBeat;
 
       this.turnPhase = phase;
@@ -160,11 +169,14 @@
 
       this.hazards = [];
       if (level.hasHazard) {
-        const list = Array.isArray(level.hazards)
-          ? level.hazards
-          : level.hazard
-            ? [level.hazard]
-            : [];
+        const list =
+          activeStage && Array.isArray(activeStage.hazards)
+            ? activeStage.hazards
+            : Array.isArray(level.hazards)
+              ? level.hazards
+              : level.hazard
+                ? [level.hazard]
+                : [];
         for (let i = 0; i < list.length; i += 1) {
           this.hazards.push({
             lane: list[i].lane,
@@ -192,6 +204,7 @@
       this.matchTime = 0;
       this.hazard = null;
       this.hazards = [];
+      this.bossStageIndex = 0;
       this.lastJudgement = null;
       this.judgementTimer = 0;
       this._startTurnPhase(this.config.PHASES.LISTEN);
@@ -342,6 +355,12 @@
 
       if (this.phaseEndTime > 0 && this.songTime >= this.phaseEndTime) {
         const nextPhase = this.turnPhase === PHASES.LISTEN ? PHASES.COUNTER : PHASES.LISTEN;
+        if (nextPhase === PHASES.LISTEN) {
+          const level = this.levels[this.currentLevelIndex] || this.levels[0];
+          if (level.isBoss && Array.isArray(level.stages) && level.stages.length > 0) {
+            this.bossStageIndex = (this.bossStageIndex + 1) % level.stages.length;
+          }
+        }
         this._startTurnPhase(nextPhase);
       }
     }
@@ -786,8 +805,12 @@
 
       ctx.textAlign = "left";
       ctx.fillStyle = level.accent;
+      const stageLabel =
+        level.isBoss && Array.isArray(level.stages)
+          ? " • STAGE " + ((this.bossStageIndex % level.stages.length) + 1) + "/" + level.stages.length
+          : "";
       ctx.fillText(
-        "LVL " + level.id + ": " + level.name.toUpperCase() + " (" + level.bpm + " BPM)",
+        "LVL " + level.id + ": " + level.name.toUpperCase() + " (" + level.bpm + " BPM)" + stageLabel,
         18,
         20
       );
