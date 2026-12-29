@@ -11,7 +11,9 @@
     "Space",
     "KeyP",
     "KeyR",
-    "Enter"
+    "Enter",
+    "ArrowLeft",
+    "ArrowRight"
   ]);
 
   const SCROLL_KEYS = new Set([

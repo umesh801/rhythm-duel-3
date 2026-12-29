@@ -19,6 +19,7 @@ A plain JavaScript 2D canvas rhythm game rendered on a `960x600` canvas.
 - Level 3 syncopation: Runs at `105 BPM` with off-beat notes (`.5` beat offsets) and more frequent lane hazards.
 - Level 4 overdrive: Runs at `120 BPM` with double notes and marked fake-out notes (`X`) that must not be pressed.
 - Level 5 boss: Runs at `135 BPM` across 3 escalating stages with long patterns, multiple lane hazards, double notes, and fake-outs.
+- Level select & save: Select unlocked levels on the menu (`←`/`→` or click). Unlock order and best scores persist in `localStorage` inside `try/catch`.
 
 ## Project Structure
 - `index.html` — Entry page containing the `960x600` `<canvas>`.

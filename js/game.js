@@ -37,7 +37,13 @@
       this.hazards = [];
       this.bossStageIndex = 0;
 
+      this.storageKey = "rhythm_duel_save_v1";
+      this.unlockedLevel = 1;
+      this.bestScores = {};
+      this._loadProgress();
+
       this._onFirstGesture = this._handleFirstGesture.bind(this);
+      this._onCanvasClick = this._handleCanvasClick.bind(this);
 
       this.particles = window.RhythmDuel.Entities.createAmbientParticles(
         38,
@@ -67,8 +73,99 @@
       this._loop = this._loop.bind(this);
     }
 
+    _loadProgress() {
+      try {
+        const raw = window.localStorage.getItem(this.storageKey);
+        if (!raw) {
+          return;
+        }
+        const data = JSON.parse(raw);
+        if (data && typeof data === "object") {
+          const unlocked = Number(data.unlockedLevel);
+          if (Number.isFinite(unlocked) && unlocked >= 1) {
+            this.unlockedLevel = Math.min(this.config.TOTAL_LEVELS, Math.floor(unlocked));
+          }
+          if (data.bestScores && typeof data.bestScores === "object") {
+            this.bestScores = data.bestScores;
+          }
+        }
+      } catch (_err) {
+        // Ignore storage errors (private mode, quota, disabled storage)
+      }
+    }
+
+    _saveProgress() {
+      try {
+        window.localStorage.setItem(
+          this.storageKey,
+          JSON.stringify({
+            unlockedLevel: this.unlockedLevel,
+            bestScores: this.bestScores
+          })
+        );
+      } catch (_err) {
+        // Ignore storage errors
+      }
+    }
+
+    _recordLevelWin() {
+      const level = this.levels[this.currentLevelIndex] || this.levels[0];
+      const prevBest = Number(this.bestScores[level.id]) || 0;
+      if (this.score > prevBest) {
+        this.bestScores[level.id] = this.score;
+      }
+      if (level.id >= this.unlockedLevel && level.id < this.config.TOTAL_LEVELS) {
+        this.unlockedLevel = level.id + 1;
+      }
+      this._saveProgress();
+    }
+
+    _getLevelCardRects() {
+      const count = this.levels.length;
+      const cardW = 152;
+      const cardH = 84;
+      const gap = 14;
+      const totalW = count * cardW + (count - 1) * gap;
+      const startX = (this.config.WIDTH - totalW) * 0.5;
+      const startY = 398;
+      const rects = [];
+      for (let i = 0; i < count; i += 1) {
+        rects.push({
+          index: i,
+          x: startX + i * (cardW + gap),
+          y: startY,
+          w: cardW,
+          h: cardH
+        });
+      }
+      return rects;
+    }
+
+    _handleCanvasClick(event) {
+      if (this.state !== this.config.STATES.MENU) {
+        return;
+      }
+      const rect = this.canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) {
+        return;
+      }
+      const x = ((event.clientX - rect.left) / rect.width) * this.config.WIDTH;
+      const y = ((event.clientY - rect.top) / rect.height) * this.config.HEIGHT;
+      const cards = this._getLevelCardRects();
+      for (let i = 0; i < cards.length; i += 1) {
+        const c = cards[i];
+        if (x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h) {
+          if (i + 1 <= this.unlockedLevel) {
+            this.currentLevelIndex = i;
+          }
+          break;
+        }
+      }
+    }
+
     start() {
       this.input.attach();
+      this.canvas.addEventListener("click", this._onCanvasClick);
       window.addEventListener("pointerdown", this._onFirstGesture);
       window.addEventListener("keydown", this._onFirstGesture);
       this.lastTime = performance.now();
@@ -80,6 +177,7 @@
         window.cancelAnimationFrame(this.rafId);
         this.rafId = null;
       }
+      this.canvas.removeEventListener("click", this._onCanvasClick);
       window.removeEventListener("pointerdown", this._onFirstGesture);
       window.removeEventListener("keydown", this._onFirstGesture);
       this.input.detach();
@@ -250,6 +348,7 @@
       }
 
       if (this.opponentHp <= 0) {
+        this._recordLevelWin();
         this.setState(STATES.WIN);
       } else if (this.playerHp <= 0) {
         this.setState(STATES.LOSE);
@@ -387,6 +486,16 @@
 
     _handleStateInput() {
       const STATES = this.config.STATES;
+
+      if (this.state === STATES.MENU) {
+        if (this.input.wasPressed("ArrowLeft")) {
+          this.currentLevelIndex = Math.max(0, this.currentLevelIndex - 1);
+        }
+        if (this.input.wasPressed("ArrowRight")) {
+          const maxIndex = Math.max(0, Math.min(this.unlockedLevel, this.levels.length) - 1);
+          this.currentLevelIndex = Math.min(maxIndex, this.currentLevelIndex + 1);
+        }
+      }
 
       if (this.input.wasPressed("Enter")) {
         if (
@@ -594,7 +703,52 @@
       ctx.globalAlpha = 0.55 + 0.45 * pulse;
       ctx.font = "700 20px system-ui, -apple-system, Segoe UI, sans-serif";
       ctx.fillStyle = colors.CYAN;
-      ctx.fillText("PRESS ENTER TO START", centerX, centerY + 128);
+      ctx.fillText("PRESS ENTER TO START", centerX, 340);
+      ctx.globalAlpha = 1;
+
+      const cards = this._getLevelCardRects();
+      for (let i = 0; i < cards.length; i += 1) {
+        const card = cards[i];
+        const level = this.levels[i];
+        const unlocked = level.id <= this.unlockedLevel;
+        const selected = i === this.currentLevelIndex;
+        const best = Number(this.bestScores[level.id]) || 0;
+
+        ctx.fillStyle = selected
+          ? "rgba(0, 229, 255, 0.16)"
+          : "rgba(13, 10, 31, 0.85)";
+        ctx.strokeStyle = !unlocked
+          ? "rgba(158, 150, 194, 0.28)"
+          : selected
+            ? level.accent
+            : "rgba(255, 255, 255, 0.22)";
+        ctx.lineWidth = selected ? 3 : 1.5;
+        ctx.beginPath();
+        ctx.roundRect(card.x, card.y, card.w, card.h, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.textAlign = "center";
+        ctx.font = "800 13px system-ui, -apple-system, Segoe UI, sans-serif";
+        ctx.fillStyle = unlocked ? level.accent : colors.MUTED;
+        ctx.fillText("LEVEL " + level.id, card.x + card.w * 0.5, card.y + 20);
+
+        ctx.font = "600 12px system-ui, -apple-system, Segoe UI, sans-serif";
+        ctx.fillStyle = unlocked ? colors.WHITE : colors.MUTED;
+        ctx.fillText(level.name, card.x + card.w * 0.5, card.y + 42);
+
+        ctx.font = "700 11px system-ui, -apple-system, Segoe UI, sans-serif";
+        ctx.fillStyle = unlocked ? colors.GOLD : colors.MUTED;
+        ctx.fillText(
+          unlocked ? "BEST: " + best : "LOCKED",
+          card.x + card.w * 0.5,
+          card.y + 64
+        );
+      }
+
+      ctx.font = "600 13px system-ui, -apple-system, Segoe UI, sans-serif";
+      ctx.fillStyle = colors.MUTED;
+      ctx.fillText("← / → OR CLICK TO SELECT LEVEL", centerX, 514);
 
       ctx.restore();
     }
