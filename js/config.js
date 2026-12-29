@@ -1,0 +1,26 @@
+(function (window) {
+  "use strict";
+
+  window.RhythmDuel = window.RhythmDuel || {};
+
+  window.RhythmDuel.CONFIG = Object.freeze({
+    WIDTH: 960,
+    HEIGHT: 600,
+    FIXED_MAX_DT: 0.05,
+    TOTAL_LEVELS: 5,
+    STATES: Object.freeze({
+      TITLE: "title"
+    }),
+    COLORS: Object.freeze({
+      BG_TOP: "#0b081a",
+      BG_BOTTOM: "#1a0f33",
+      GRID: "rgba(0, 229, 255, 0.12)",
+      CYAN: "#00e5ff",
+      MAGENTA: "#ff2d95",
+      GOLD: "#ffd166",
+      WHITE: "#f4f1ff",
+      MUTED: "#9e96c2",
+      PANEL: "rgba(13, 10, 31, 0.72)"
+    })
+  });
+})(window);
