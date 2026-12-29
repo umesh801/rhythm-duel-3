@@ -26,6 +26,10 @@
       WIN: "WIN",
       LOSE: "LOSE"
     }),
+    PHASES: Object.freeze({
+      LISTEN: "LISTEN",
+      COUNTER: "COUNTER"
+    }),
     COLORS: Object.freeze({
       BG_TOP: "#0b081a",
       BG_BOTTOM: "#1a0f33",

@@ -22,6 +22,9 @@
       this.pauseStartTime = 0;
       this.songTime = 0;
       this.notes = [];
+      this.turnPhase = this.config.PHASES.LISTEN;
+      this.phaseEndTime = 0;
+      this.laneFreqs = [261.63, 329.63, 392.0, 523.25];
 
       this._onFirstGesture = this._handleFirstGesture.bind(this);
 
@@ -91,30 +94,65 @@
       window.removeEventListener("keydown", this._onFirstGesture);
     }
 
-    _startSongClock() {
+    _playTone(lane, isOpponent) {
+      const audioCtx = this.audioCtx;
+      if (!audioCtx || audioCtx.state !== "running") {
+        return;
+      }
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      const freq = this.laneFreqs[lane] || 329.63;
+
+      osc.type = isOpponent ? "sawtooth" : "triangle";
+      osc.frequency.setValueAtTime(isOpponent ? freq * 0.75 : freq, now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.12, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.18);
+    }
+
+    _startTurnPhase(phase) {
       const level = this.levels[this.currentLevelIndex] || this.levels[0];
       const secondsPerBeat = 60 / level.bpm;
       const pattern = Array.isArray(level.attackPattern) ? level.attackPattern : [];
+      const leadTime = 1.0 * secondsPerBeat;
 
+      this.turnPhase = phase;
       this.notes = [];
+      let maxTime = 0;
+
       for (let i = 0; i < pattern.length; i += 1) {
         const entry = pattern[i];
+        const time = entry.beat * secondsPerBeat;
+        if (time > maxTime) {
+          maxTime = time;
+        }
         this.notes.push({
           id: i,
           lane: entry.lane,
           beat: entry.beat,
-          time: entry.beat * secondsPerBeat
+          time: time,
+          triggered: false,
+          hit: false
         });
       }
 
+      this.phaseEndTime = maxTime + leadTime;
+
       const audioCtx = this._ensureAudio();
-      if (audioCtx) {
-        this.songStartTime = audioCtx.currentTime;
-      } else {
-        this.songStartTime = this.elapsed;
-      }
+      this.songStartTime = audioCtx ? audioCtx.currentTime : this.elapsed;
       this.pauseStartTime = 0;
       this.songTime = 0;
+    }
+
+    _startSongClock() {
+      this._startTurnPhase(this.config.PHASES.LISTEN);
     }
 
     _updateSongTime() {
@@ -125,6 +163,42 @@
         this.songTime = Math.max(0, this.audioCtx.currentTime - this.songStartTime);
       } else {
         this.songTime = Math.max(0, this.elapsed - this.songStartTime);
+      }
+    }
+
+    _updateTurnPhase() {
+      if (this.state !== this.config.STATES.PLAYING) {
+        return;
+      }
+
+      const PHASES = this.config.PHASES;
+      if (this.turnPhase === PHASES.LISTEN) {
+        for (let i = 0; i < this.notes.length; i += 1) {
+          const note = this.notes[i];
+          if (!note.triggered && this.songTime >= note.time) {
+            note.triggered = true;
+            this._playTone(note.lane, true);
+          }
+        }
+      } else if (this.turnPhase === PHASES.COUNTER) {
+        const laneCodes = this.config.LANE_CODES;
+        for (let lane = 0; lane < laneCodes.length; lane += 1) {
+          if (this.input.wasPressed(laneCodes[lane])) {
+            this._playTone(lane, false);
+            for (let i = 0; i < this.notes.length; i += 1) {
+              const note = this.notes[i];
+              if (!note.hit && note.lane === lane && Math.abs(note.time - this.songTime) <= 0.18) {
+                note.hit = true;
+                break;
+              }
+            }
+          }
+        }
+      }
+
+      if (this.phaseEndTime > 0 && this.songTime >= this.phaseEndTime) {
+        const nextPhase = this.turnPhase === PHASES.LISTEN ? PHASES.COUNTER : PHASES.LISTEN;
+        this._startTurnPhase(nextPhase);
       }
     }
 
@@ -184,6 +258,7 @@
 
       this.elapsed += dt;
       this._updateSongTime();
+      this._updateTurnPhase();
       for (let i = 0; i < this.particles.length; i += 1) {
         this.particles[i].update(dt, this.config.HEIGHT, this.config.WIDTH);
       }
@@ -330,6 +405,9 @@
 
       for (let i = 0; i < this.notes.length; i += 1) {
         const note = this.notes[i];
+        if (note.hit) {
+          continue;
+        }
         const timeUntilHit = note.time - this.songTime;
         if (timeUntilHit > approach || timeUntilHit < -0.25) {
           continue;
@@ -367,6 +445,15 @@
       ctx.fillText(
         "LEVEL " + level.id + ": " + level.name.toUpperCase() + "  (" + level.bpm + " BPM)",
         20,
+        24
+      );
+
+      ctx.textAlign = "center";
+      ctx.fillStyle =
+        this.turnPhase === this.config.PHASES.LISTEN ? colors.MAGENTA : colors.CYAN;
+      ctx.fillText(
+        this.turnPhase === this.config.PHASES.LISTEN ? "LISTEN — OPPONENT" : "COUNTER — YOUR TURN",
+        width * 0.5,
         24
       );
 
