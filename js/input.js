@@ -3,6 +3,25 @@
 
   window.RhythmDuel = window.RhythmDuel || {};
 
+  const TRACKED_KEYS = new Set([
+    "KeyD",
+    "KeyF",
+    "KeyJ",
+    "KeyK",
+    "Space",
+    "KeyP",
+    "KeyR",
+    "Enter"
+  ]);
+
+  const SCROLL_KEYS = new Set([
+    "Space",
+    "ArrowUp",
+    "ArrowDown",
+    "ArrowLeft",
+    "ArrowRight"
+  ]);
+
   class InputManager {
     constructor() {
       this.pressed = new Set();
@@ -27,14 +46,11 @@
 
     _handleKeyDown(event) {
       const code = event.code;
-      if (
-        code === "Space" ||
-        code === "ArrowUp" ||
-        code === "ArrowDown" ||
-        code === "ArrowLeft" ||
-        code === "ArrowRight"
-      ) {
+      if (SCROLL_KEYS.has(code)) {
         event.preventDefault();
+      }
+      if (!TRACKED_KEYS.has(code) || event.repeat) {
+        return;
       }
       if (!this.pressed.has(code)) {
         this.justPressed.add(code);
@@ -43,10 +59,17 @@
     }
 
     _handleKeyUp(event) {
+      if (!TRACKED_KEYS.has(event.code)) {
+        return;
+      }
       this.pressed.delete(event.code);
     }
 
     _handleBlur() {
+      this.clear();
+    }
+
+    clear() {
       this.pressed.clear();
       this.justPressed.clear();
     }
