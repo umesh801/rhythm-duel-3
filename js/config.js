@@ -6,10 +6,14 @@
   window.RhythmDuel.CONFIG = Object.freeze({
     WIDTH: 960,
     HEIGHT: 600,
-    FIXED_MAX_DT: 0.05,
+    FIXED_MAX_DT: 0.033,
     TOTAL_LEVELS: 5,
     STATES: Object.freeze({
-      TITLE: "title"
+      MENU: "MENU",
+      PLAYING: "PLAYING",
+      PAUSED: "PAUSED",
+      WIN: "WIN",
+      LOSE: "LOSE"
     }),
     COLORS: Object.freeze({
       BG_TOP: "#0b081a",

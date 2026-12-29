@@ -3,7 +3,9 @@
 A plain JavaScript 2D canvas rhythm game rendered on a `960x600` canvas.
 
 ## Current Phase
-- **Title screen only** (`js/game.js` renders the animated 2D title screen).
+- Delta-time loop capped at `0.033s`.
+- Game states: `MENU`, `PLAYING`, `PAUSED`, `WIN`, `LOSE`.
+- Controls: `Enter` starts/restarts, `P` toggles pause.
 
 ## Project Structure
 - `index.html` — Entry page containing the `960x600` `<canvas>`.

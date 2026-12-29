@@ -10,7 +10,8 @@
       this.config = window.RhythmDuel.CONFIG;
       this.levels = window.RhythmDuel.LEVELS;
       this.input = new window.RhythmDuel.InputManager();
-      this.state = this.config.STATES.TITLE;
+      this.state = this.config.STATES.MENU;
+      this.currentLevelIndex = 0;
 
       this.elapsed = 0;
       this.lastTime = 0;
@@ -52,7 +53,43 @@
       this.rafId = window.requestAnimationFrame(this._loop);
     }
 
+    setState(nextState) {
+      const validStates = Object.values(this.config.STATES);
+      if (validStates.indexOf(nextState) === -1) {
+        return;
+      }
+      this.state = nextState;
+    }
+
+    _handleStateInput() {
+      const STATES = this.config.STATES;
+
+      if (this.input.wasPressed("Enter")) {
+        if (
+          this.state === STATES.MENU ||
+          this.state === STATES.WIN ||
+          this.state === STATES.LOSE
+        ) {
+          this.setState(STATES.PLAYING);
+        }
+      }
+
+      if (this.input.wasPressed("KeyP")) {
+        if (this.state === STATES.PLAYING) {
+          this.setState(STATES.PAUSED);
+        } else if (this.state === STATES.PAUSED) {
+          this.setState(STATES.PLAYING);
+        }
+      }
+    }
+
     update(dt) {
+      this._handleStateInput();
+
+      if (this.state === this.config.STATES.PAUSED) {
+        return;
+      }
+
       this.elapsed += dt;
       for (let i = 0; i < this.particles.length; i += 1) {
         this.particles[i].update(dt, this.config.HEIGHT, this.config.WIDTH);
@@ -64,6 +101,7 @@
       const width = this.config.WIDTH;
       const height = this.config.HEIGHT;
       const colors = this.config.COLORS;
+      const STATES = this.config.STATES;
 
       const bg = ctx.createLinearGradient(0, 0, 0, height);
       bg.addColorStop(0, colors.BG_TOP);
@@ -77,7 +115,18 @@
         this.particles[i].draw(ctx);
       }
 
-      this._drawTitleScreen(ctx, width, height, colors);
+      if (this.state === STATES.MENU) {
+        this._drawTitleScreen(ctx, width, height, colors);
+      } else if (this.state === STATES.PLAYING) {
+        this._drawPlayingHUD(ctx, width, height, colors);
+      } else if (this.state === STATES.PAUSED) {
+        this._drawPlayingHUD(ctx, width, height, colors);
+        this._drawStatusOverlay(ctx, width, height, colors, "PAUSED", "PRESS P TO RESUME", colors.GOLD);
+      } else if (this.state === STATES.WIN) {
+        this._drawStatusOverlay(ctx, width, height, colors, "YOU WIN", "PRESS ENTER TO PLAY AGAIN", colors.CYAN);
+      } else if (this.state === STATES.LOSE) {
+        this._drawStatusOverlay(ctx, width, height, colors, "YOU LOSE", "PRESS ENTER TO RETRY", colors.MAGENTA);
+      }
     }
 
     _drawBackgroundGrid(ctx, width, height, colors) {
@@ -159,6 +208,68 @@
       ctx.fillStyle = colors.MUTED;
       ctx.fillText("5 LEVELS  •  2D ARCADE", centerX, centerY + 62);
 
+      ctx.globalAlpha = 0.55 + 0.45 * pulse;
+      ctx.font = "700 20px system-ui, -apple-system, Segoe UI, sans-serif";
+      ctx.fillStyle = colors.CYAN;
+      ctx.fillText("PRESS ENTER TO START", centerX, centerY + 128);
+
+      ctx.restore();
+    }
+
+    _drawPlayingHUD(ctx, width, height, colors) {
+      const level = this.levels[this.currentLevelIndex] || this.levels[0];
+
+      ctx.save();
+      ctx.fillStyle = colors.PANEL;
+      ctx.fillRect(0, 0, width, 48);
+
+      ctx.strokeStyle = "rgba(0, 229, 255, 0.25)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, 48);
+      ctx.lineTo(width, 48);
+      ctx.stroke();
+
+      ctx.textBaseline = "middle";
+      ctx.font = "700 15px system-ui, -apple-system, Segoe UI, sans-serif";
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = level.accent;
+      ctx.fillText(
+        "LEVEL " + level.id + ": " + level.name.toUpperCase() + "  (" + level.bpm + " BPM)",
+        20,
+        24
+      );
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = colors.MUTED;
+      ctx.fillText("P: PAUSE", width - 20, 24);
+
+      ctx.textAlign = "center";
+      ctx.font = "600 22px system-ui, -apple-system, Segoe UI, sans-serif";
+      ctx.fillStyle = colors.WHITE;
+      ctx.fillText("STATE: " + this.state, width * 0.5, height * 0.45);
+      ctx.restore();
+    }
+
+    _drawStatusOverlay(ctx, width, height, colors, heading, subtext, accent) {
+      ctx.save();
+      ctx.fillStyle = "rgba(9, 7, 20, 0.72)";
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      ctx.font = "900 64px system-ui, -apple-system, Segoe UI, sans-serif";
+      ctx.shadowColor = accent;
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = colors.WHITE;
+      ctx.fillText(heading, width * 0.5, height * 0.44);
+
+      ctx.shadowBlur = 0;
+      ctx.font = "700 20px system-ui, -apple-system, Segoe UI, sans-serif";
+      ctx.fillStyle = accent;
+      ctx.fillText(subtext, width * 0.5, height * 0.56);
       ctx.restore();
     }
   }
