@@ -13,6 +13,13 @@
       PERFECT: 0.06,
       GOOD: 0.12
     }),
+    COMBAT: Object.freeze({
+      MAX_HP: 100,
+      PERFECT_DAMAGE: 10,
+      GOOD_DAMAGE: 6,
+      MISS_DAMAGE: 12,
+      COMBO_BONUS_PER_STACK: 1
+    }),
     LANE_KEYS: Object.freeze(["D", "F", "J", "K"]),
     LANE_CODES: Object.freeze(["KeyD", "KeyF", "KeyJ", "KeyK"]),
     BOARD: Object.freeze({

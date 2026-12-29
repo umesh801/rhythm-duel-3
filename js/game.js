@@ -28,6 +28,10 @@
       this.lastJudgement = null;
       this.judgementTimer = 0;
 
+      this.playerHp = this.config.COMBAT.MAX_HP;
+      this.opponentHp = this.config.COMBAT.MAX_HP;
+      this.combo = 0;
+
       this._onFirstGesture = this._handleFirstGesture.bind(this);
 
       this.particles = window.RhythmDuel.Entities.createAmbientParticles(
@@ -156,6 +160,11 @@
     }
 
     _startSongClock() {
+      this.playerHp = this.config.COMBAT.MAX_HP;
+      this.opponentHp = this.config.COMBAT.MAX_HP;
+      this.combo = 0;
+      this.lastJudgement = null;
+      this.judgementTimer = 0;
       this._startTurnPhase(this.config.PHASES.LISTEN);
     }
 
@@ -174,11 +183,33 @@
       if (!note || note.judged) {
         return;
       }
+      const combat = this.config.COMBAT;
+      const STATES = this.config.STATES;
+
       note.judged = true;
       note.judgement = result;
       note.hit = result !== "MISS";
       this.lastJudgement = result;
       this.judgementTimer = 0.65;
+
+      if (result === "PERFECT") {
+        this.combo += 1;
+        const damage = combat.PERFECT_DAMAGE + Math.min(this.combo - 1, 10) * combat.COMBO_BONUS_PER_STACK;
+        this.opponentHp = Math.max(0, this.opponentHp - damage);
+      } else if (result === "GOOD") {
+        this.combo += 1;
+        const damage = combat.GOOD_DAMAGE + Math.min(this.combo - 1, 10) * combat.COMBO_BONUS_PER_STACK;
+        this.opponentHp = Math.max(0, this.opponentHp - damage);
+      } else {
+        this.combo = 0;
+        this.playerHp = Math.max(0, this.playerHp - combat.MISS_DAMAGE);
+      }
+
+      if (this.opponentHp <= 0) {
+        this.setState(STATES.WIN);
+      } else if (this.playerHp <= 0) {
+        this.setState(STATES.LOSE);
+      }
     }
 
     _updateTurnPhase() {
@@ -467,6 +498,43 @@
       this.player.draw(ctx, this.elapsed);
       this.opponent.draw(ctx, this.elapsed);
 
+      this._drawHealthBar(
+        ctx,
+        this.player.x - 80,
+        246,
+        160,
+        14,
+        this.playerHp,
+        this.config.COMBAT.MAX_HP,
+        colors.CYAN,
+        "HP"
+      );
+      this._drawHealthBar(
+        ctx,
+        this.opponent.x - 80,
+        246,
+        160,
+        14,
+        this.opponentHp,
+        this.config.COMBAT.MAX_HP,
+        colors.MAGENTA,
+        "HP"
+      );
+
+      if (this.combo > 0) {
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = "800 18px system-ui, -apple-system, Segoe UI, sans-serif";
+        ctx.fillStyle = colors.GOLD;
+        ctx.fillText(
+          "COMBO " + this.combo + "x",
+          board.START_X + (board.LANE_COUNT * board.LANE_WIDTH) * 0.5,
+          board.LANE_TOP_Y + 26
+        );
+        ctx.restore();
+      }
+
       if (this.judgementTimer > 0 && this.lastJudgement) {
         const jColor =
           this.lastJudgement === "PERFECT"
@@ -489,6 +557,33 @@
         );
         ctx.restore();
       }
+    }
+
+    _drawHealthBar(ctx, x, y, width, height, current, max, color, label) {
+      const ratio = max > 0 ? Math.max(0, Math.min(1, current / max)) : 0;
+
+      ctx.save();
+      ctx.fillStyle = "rgba(13, 10, 31, 0.85)";
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(x, y, width, height, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      if (ratio > 0) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.roundRect(x + 2, y + 2, (width - 4) * ratio, height - 4, 3);
+        ctx.fill();
+      }
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.font = "700 12px system-ui, -apple-system, Segoe UI, sans-serif";
+      ctx.fillStyle = this.config.COLORS.WHITE;
+      ctx.fillText(label + " " + current + " / " + max, x + width * 0.5, y - 4);
+      ctx.restore();
     }
 
     _drawPlayingHUD(ctx, width, height, colors) {
