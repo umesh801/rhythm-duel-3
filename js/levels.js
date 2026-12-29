@@ -7,21 +7,15 @@
     Object.freeze({
       id: 1,
       name: "Warmup Pulse",
-      bpm: 96,
+      bpm: 80,
       accent: "#00e5ff",
+      activeLanes: 2,
+      keyHints: true,
       attackPattern: Object.freeze([
         { beat: 2, lane: 0 },
         { beat: 3, lane: 1 },
-        { beat: 4, lane: 2 },
-        { beat: 5, lane: 3 },
-        { beat: 6, lane: 2 },
-        { beat: 7, lane: 1 },
-        { beat: 8, lane: 0 },
-        { beat: 9, lane: 3 },
-        { beat: 10, lane: 1 },
-        { beat: 11, lane: 2 },
-        { beat: 12, lane: 0 },
-        { beat: 13, lane: 3 }
+        { beat: 4, lane: 0 },
+        { beat: 5, lane: 1 }
       ])
     }),
     Object.freeze({

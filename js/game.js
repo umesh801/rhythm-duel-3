@@ -549,6 +549,23 @@
       this.player.draw(ctx, this.elapsed);
       this.opponent.draw(ctx, this.elapsed);
 
+      const level = this.levels[this.currentLevelIndex] || this.levels[0];
+      if (level.keyHints && this.turnPhase === this.config.PHASES.COUNTER) {
+        const activeCount = level.activeLanes || this.config.BOARD.LANE_COUNT;
+        const activeKeys = this.config.LANE_KEYS.slice(0, activeCount).join(" / ");
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = "700 14px system-ui, -apple-system, Segoe UI, sans-serif";
+        ctx.fillStyle = colors.CYAN;
+        ctx.fillText(
+          "KEY HINT: PRESS " + activeKeys + " ON BEAT",
+          board.START_X + (board.LANE_COUNT * board.LANE_WIDTH) * 0.5,
+          board.LANE_BOTTOM_Y + 24
+        );
+        ctx.restore();
+      }
+
       this._drawHealthBar(
         ctx,
         this.player.x - 80,
