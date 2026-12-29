@@ -12,6 +12,7 @@ A plain JavaScript 2D canvas rhythm game rendered on a `960x600` canvas.
 - Turn phases: Opponent plays the pattern during `LISTEN` (with Web Audio tones), then the player repeats it on beat during `COUNTER`.
 - Timing judgement: `<= 60 ms` is `PERFECT`, `<= 120 ms` is `GOOD`, otherwise `MISS`. Each note is judged once.
 - Combat & HP: Hits damage the opponent (boosted by `combo`), misses damage the player and reset combo. Reaching `0` HP triggers `WIN` or `LOSE`.
+- HUD: Displays both HP bars, score, combo, level, match timer (`MM:SS`, stops while paused), and `LISTEN` / `COUNTER` phase.
 
 ## Project Structure
 - `index.html` — Entry page containing the `960x600` `<canvas>`.

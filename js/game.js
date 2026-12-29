@@ -31,6 +31,8 @@
       this.playerHp = this.config.COMBAT.MAX_HP;
       this.opponentHp = this.config.COMBAT.MAX_HP;
       this.combo = 0;
+      this.score = 0;
+      this.matchTime = 0;
 
       this._onFirstGesture = this._handleFirstGesture.bind(this);
 
@@ -163,6 +165,8 @@
       this.playerHp = this.config.COMBAT.MAX_HP;
       this.opponentHp = this.config.COMBAT.MAX_HP;
       this.combo = 0;
+      this.score = 0;
+      this.matchTime = 0;
       this.lastJudgement = null;
       this.judgementTimer = 0;
       this._startTurnPhase(this.config.PHASES.LISTEN);
@@ -194,10 +198,12 @@
 
       if (result === "PERFECT") {
         this.combo += 1;
+        this.score += 300 + (this.combo - 1) * 50;
         const damage = combat.PERFECT_DAMAGE + Math.min(this.combo - 1, 10) * combat.COMBO_BONUS_PER_STACK;
         this.opponentHp = Math.max(0, this.opponentHp - damage);
       } else if (result === "GOOD") {
         this.combo += 1;
+        this.score += 150 + (this.combo - 1) * 25;
         const damage = combat.GOOD_DAMAGE + Math.min(this.combo - 1, 10) * combat.COMBO_BONUS_PER_STACK;
         this.opponentHp = Math.max(0, this.opponentHp - damage);
       } else {
@@ -330,6 +336,9 @@
       }
 
       this.elapsed += dt;
+      if (this.state === this.config.STATES.PLAYING) {
+        this.matchTime += dt;
+      }
       if (this.judgementTimer > 0) {
         this.judgementTimer = Math.max(0, this.judgementTimer - dt);
       }
@@ -586,43 +595,60 @@
       ctx.restore();
     }
 
+    _formatTime(seconds) {
+      const total = Math.max(0, Math.floor(seconds));
+      const mins = Math.floor(total / 60);
+      const secs = total % 60;
+      return String(mins).padStart(2, "0") + ":" + String(secs).padStart(2, "0");
+    }
+
     _drawPlayingHUD(ctx, width, height, colors) {
       const level = this.levels[this.currentLevelIndex] || this.levels[0];
 
       ctx.save();
       ctx.fillStyle = colors.PANEL;
-      ctx.fillRect(0, 0, width, 48);
+      ctx.fillRect(0, 0, width, 56);
 
       ctx.strokeStyle = "rgba(0, 229, 255, 0.25)";
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(0, 48);
-      ctx.lineTo(width, 48);
+      ctx.moveTo(0, 56);
+      ctx.lineTo(width, 56);
       ctx.stroke();
 
       ctx.textBaseline = "middle";
-      ctx.font = "700 15px system-ui, -apple-system, Segoe UI, sans-serif";
+      ctx.font = "700 14px system-ui, -apple-system, Segoe UI, sans-serif";
 
       ctx.textAlign = "left";
       ctx.fillStyle = level.accent;
       ctx.fillText(
-        "LEVEL " + level.id + ": " + level.name.toUpperCase() + "  (" + level.bpm + " BPM)",
-        20,
-        24
+        "LVL " + level.id + ": " + level.name.toUpperCase() + " (" + level.bpm + " BPM)",
+        18,
+        20
+      );
+      ctx.fillStyle = colors.WHITE;
+      ctx.fillText(
+        "SCORE: " + this.score + "   COMBO: " + this.combo + "x",
+        18,
+        40
       );
 
       ctx.textAlign = "center";
+      ctx.font = "800 16px system-ui, -apple-system, Segoe UI, sans-serif";
       ctx.fillStyle =
         this.turnPhase === this.config.PHASES.LISTEN ? colors.MAGENTA : colors.CYAN;
       ctx.fillText(
-        this.turnPhase === this.config.PHASES.LISTEN ? "LISTEN — OPPONENT" : "COUNTER — YOUR TURN",
+        this.turnPhase === this.config.PHASES.LISTEN ? "LISTEN" : "COUNTER",
         width * 0.5,
-        24
+        28
       );
 
       ctx.textAlign = "right";
+      ctx.font = "700 14px system-ui, -apple-system, Segoe UI, sans-serif";
+      ctx.fillStyle = colors.GOLD;
+      ctx.fillText("TIME: " + this._formatTime(this.matchTime), width - 18, 20);
       ctx.fillStyle = colors.MUTED;
-      ctx.fillText("P: PAUSE", width - 20, 24);
+      ctx.fillText("P: PAUSE", width - 18, 40);
       ctx.restore();
     }
 
