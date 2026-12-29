@@ -17,6 +17,14 @@
       this.lastTime = 0;
       this.rafId = null;
 
+      this.audioCtx = null;
+      this.songStartTime = 0;
+      this.pauseStartTime = 0;
+      this.songTime = 0;
+      this.notes = [];
+
+      this._onFirstGesture = this._handleFirstGesture.bind(this);
+
       this.particles = window.RhythmDuel.Entities.createAmbientParticles(
         38,
         this.config.WIDTH,
@@ -47,6 +55,8 @@
 
     start() {
       this.input.attach();
+      window.addEventListener("pointerdown", this._onFirstGesture);
+      window.addEventListener("keydown", this._onFirstGesture);
       this.lastTime = performance.now();
       this.rafId = window.requestAnimationFrame(this._loop);
     }
@@ -56,7 +66,66 @@
         window.cancelAnimationFrame(this.rafId);
         this.rafId = null;
       }
+      window.removeEventListener("pointerdown", this._onFirstGesture);
+      window.removeEventListener("keydown", this._onFirstGesture);
       this.input.detach();
+    }
+
+    _ensureAudio() {
+      if (!this.audioCtx) {
+        const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextCtor) {
+          return null;
+        }
+        this.audioCtx = new AudioContextCtor();
+      }
+      if (this.audioCtx.state === "suspended") {
+        this.audioCtx.resume().catch(function () {});
+      }
+      return this.audioCtx;
+    }
+
+    _handleFirstGesture() {
+      this._ensureAudio();
+      window.removeEventListener("pointerdown", this._onFirstGesture);
+      window.removeEventListener("keydown", this._onFirstGesture);
+    }
+
+    _startSongClock() {
+      const level = this.levels[this.currentLevelIndex] || this.levels[0];
+      const secondsPerBeat = 60 / level.bpm;
+      const totalBeats = 32;
+      const startOffsetBeats = 2;
+
+      this.notes = [];
+      for (let i = 0; i < totalBeats; i += 1) {
+        this.notes.push({
+          id: i,
+          lane: i % this.config.BOARD.LANE_COUNT,
+          beat: startOffsetBeats + i,
+          time: (startOffsetBeats + i) * secondsPerBeat
+        });
+      }
+
+      const audioCtx = this._ensureAudio();
+      if (audioCtx) {
+        this.songStartTime = audioCtx.currentTime;
+      } else {
+        this.songStartTime = this.elapsed;
+      }
+      this.pauseStartTime = 0;
+      this.songTime = 0;
+    }
+
+    _updateSongTime() {
+      if (this.state !== this.config.STATES.PLAYING) {
+        return;
+      }
+      if (this.audioCtx && this.audioCtx.state === "running") {
+        this.songTime = Math.max(0, this.audioCtx.currentTime - this.songStartTime);
+      } else {
+        this.songTime = Math.max(0, this.elapsed - this.songStartTime);
+      }
     }
 
     _loop(now) {
@@ -89,13 +158,18 @@
           this.state === STATES.LOSE
         ) {
           this.setState(STATES.PLAYING);
+          this._startSongClock();
         }
       }
 
       if (this.input.wasPressed("KeyP")) {
         if (this.state === STATES.PLAYING) {
+          this.pauseStartTime = this.audioCtx ? this.audioCtx.currentTime : this.elapsed;
           this.setState(STATES.PAUSED);
         } else if (this.state === STATES.PAUSED) {
+          const now = this.audioCtx ? this.audioCtx.currentTime : this.elapsed;
+          this.songStartTime += now - this.pauseStartTime;
+          this.pauseStartTime = 0;
           this.setState(STATES.PLAYING);
         }
       }
@@ -109,6 +183,7 @@
       }
 
       this.elapsed += dt;
+      this._updateSongTime();
       for (let i = 0; i < this.particles.length; i += 1) {
         this.particles[i].update(dt, this.config.HEIGHT, this.config.WIDTH);
       }
@@ -239,14 +314,33 @@
     }
 
     _drawArenaScene(ctx, colors) {
+      const board = this.config.BOARD;
       window.RhythmDuel.Entities.drawArena(
         ctx,
-        this.config.BOARD,
+        board,
         this.config.LANE_KEYS,
         this.config.LANE_CODES,
         colors,
         this.input
       );
+
+      const approach = this.config.NOTE_APPROACH_TIME;
+      const travelDistance = board.HIT_LINE_Y - board.LANE_TOP_Y;
+      const laneColors = [colors.CYAN, colors.GOLD, colors.GOLD, colors.MAGENTA];
+
+      for (let i = 0; i < this.notes.length; i += 1) {
+        const note = this.notes[i];
+        const timeUntilHit = note.time - this.songTime;
+        if (timeUntilHit > approach || timeUntilHit < -0.25) {
+          continue;
+        }
+        const progress = 1 - timeUntilHit / approach;
+        const y = board.LANE_TOP_Y + progress * travelDistance;
+        if (y >= board.LANE_TOP_Y && y <= board.LANE_BOTTOM_Y) {
+          window.RhythmDuel.Entities.drawNote(ctx, board, note.lane, y, laneColors[note.lane]);
+        }
+      }
+
       this.player.draw(ctx, this.elapsed);
       this.opponent.draw(ctx, this.elapsed);
     }

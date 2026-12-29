@@ -8,6 +8,7 @@
     HEIGHT: 600,
     FIXED_MAX_DT: 0.033,
     TOTAL_LEVELS: 5,
+    NOTE_APPROACH_TIME: 1.6,
     LANE_KEYS: Object.freeze(["D", "F", "J", "K"]),
     LANE_CODES: Object.freeze(["KeyD", "KeyF", "KeyJ", "KeyK"]),
     BOARD: Object.freeze({

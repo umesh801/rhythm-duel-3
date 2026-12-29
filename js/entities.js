@@ -223,10 +223,32 @@
     ctx.restore();
   }
 
+  function drawNote(ctx, board, lane, y, color) {
+    const x = board.START_X + lane * board.LANE_WIDTH + 10;
+    const width = board.LANE_WIDTH - 20;
+    const height = 18;
+
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.roundRect(x, y - height * 0.5, width, height, 6);
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+    ctx.beginPath();
+    ctx.roundRect(x + 6, y - height * 0.5 + 3, width - 12, 5, 3);
+    ctx.fill();
+    ctx.restore();
+  }
+
   window.RhythmDuel.Entities = {
     AmbientParticle,
     createAmbientParticles,
     Duelist,
-    drawArena
+    drawArena,
+    drawNote
   };
 })(window);

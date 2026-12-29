@@ -7,6 +7,7 @@ A plain JavaScript 2D canvas rhythm game rendered on a `960x600` canvas.
 - Game states: `MENU`, `PLAYING`, `PAUSED`, `WIN`, `LOSE`.
 - Input tracking: `D`, `F`, `J`, `K`, `Space`, `P`, `R` (and `Enter` to start/restart), ignores key repeat, prevents page scroll, and clears keys on window blur.
 - Arena rendering: Canvas-drawn player, opponent, 4 lanes (`D`, `F`, `J`, `K` with press feedback), and glowing hit line.
+- Audio timing: Notes are timed from `AudioContext.currentTime` using the level's BPM, initialized only after a click or key press.
 
 ## Project Structure
 - `index.html` — Entry page containing the `960x600` `<canvas>`.
