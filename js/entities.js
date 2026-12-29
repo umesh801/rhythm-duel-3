@@ -223,12 +223,36 @@
     ctx.restore();
   }
 
-  function drawNote(ctx, board, lane, y, color) {
+  function drawNote(ctx, board, lane, y, color, isFake) {
     const x = board.START_X + lane * board.LANE_WIDTH + 10;
     const width = board.LANE_WIDTH - 20;
     const height = 18;
 
     ctx.save();
+    if (isFake) {
+      ctx.fillStyle = "rgba(40, 10, 26, 0.9)";
+      ctx.strokeStyle = "#ff2d55";
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([5, 3]);
+      ctx.beginPath();
+      ctx.roundRect(x, y - height * 0.5, width, height, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.setLineDash([]);
+      ctx.strokeStyle = "#ff2d55";
+      ctx.lineWidth = 2;
+      const cx = x + width * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - 7, y - 5);
+      ctx.lineTo(cx + 7, y + 5);
+      ctx.moveTo(cx + 7, y - 5);
+      ctx.lineTo(cx - 7, y + 5);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
     ctx.fillStyle = color;
     ctx.shadowColor = color;
     ctx.shadowBlur = 10;

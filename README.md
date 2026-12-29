@@ -17,6 +17,7 @@ A plain JavaScript 2D canvas rhythm game rendered on a `960x600` canvas.
 - Level 1 tuning: All patterns live in `js/levels.js`; Level 1 runs at `80 BPM` with 2 active lanes (`D`/`F`), a 4-note pattern, and on-screen key hints during `COUNTER`.
 - Level 2 hazard: Runs at `90 BPM` with 4 lanes and a warned lane hazard that blocks the lane until cleared with `Space`.
 - Level 3 syncopation: Runs at `105 BPM` with off-beat notes (`.5` beat offsets) and more frequent lane hazards.
+- Level 4 overdrive: Runs at `120 BPM` with double notes and marked fake-out notes (`X`) that must not be pressed.
 
 ## Project Structure
 - `index.html` — Entry page containing the `960x600` `<canvas>`.

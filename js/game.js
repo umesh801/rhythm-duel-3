@@ -148,6 +148,7 @@
           lane: entry.lane,
           beat: entry.beat,
           time: time,
+          fake: Boolean(entry.fake),
           triggered: false,
           judged: false,
           judgement: null,
@@ -309,7 +310,11 @@
             }
 
             if (candidate) {
-              if (bestDiff <= TIMING.PERFECT) {
+              if (candidate.fake) {
+                if (bestDiff <= TIMING.GOOD) {
+                  this._judgeNote(candidate, "MISS");
+                }
+              } else if (bestDiff <= TIMING.PERFECT) {
                 this._judgeNote(candidate, "PERFECT");
               } else if (bestDiff <= TIMING.GOOD) {
                 this._judgeNote(candidate, "GOOD");
@@ -320,11 +325,17 @@
           }
         }
 
-        // Auto-miss any unjudged notes that have passed the GOOD window
+        // Auto-miss any unjudged real notes that have passed the GOOD window;
+        // safely discard unpressed fake-out notes with no penalty
         for (let i = 0; i < this.notes.length; i += 1) {
           const note = this.notes[i];
           if (!note.judged && this.songTime - note.time > TIMING.GOOD) {
-            this._judgeNote(note, "MISS");
+            if (note.fake) {
+              note.judged = true;
+              note.judgement = "AVOIDED";
+            } else {
+              this._judgeNote(note, "MISS");
+            }
           }
         }
       }
@@ -630,7 +641,14 @@
         const progress = 1 - timeUntilHit / approach;
         const y = board.LANE_TOP_Y + progress * travelDistance;
         if (y >= board.LANE_TOP_Y && y <= board.LANE_BOTTOM_Y) {
-          window.RhythmDuel.Entities.drawNote(ctx, board, note.lane, y, laneColors[note.lane]);
+          window.RhythmDuel.Entities.drawNote(
+            ctx,
+            board,
+            note.lane,
+            y,
+            laneColors[note.lane],
+            note.fake
+          );
         }
       }
 
