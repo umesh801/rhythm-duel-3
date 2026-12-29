@@ -6,6 +6,7 @@ A plain JavaScript 2D canvas rhythm game rendered on a `960x600` canvas.
 - Delta-time loop capped at `0.033s`.
 - Game states: `MENU`, `PLAYING`, `PAUSED`, `WIN`, `LOSE`.
 - Input tracking: `D`, `F`, `J`, `K`, `Space`, `P`, `R` (and `Enter` to start/restart), ignores key repeat, prevents page scroll, and clears keys on window blur.
+- Arena rendering: Canvas-drawn player, opponent, 4 lanes (`D`, `F`, `J`, `K` with press feedback), and glowing hit line.
 
 ## Project Structure
 - `index.html` — Entry page containing the `960x600` `<canvas>`.

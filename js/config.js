@@ -8,6 +8,16 @@
     HEIGHT: 600,
     FIXED_MAX_DT: 0.033,
     TOTAL_LEVELS: 5,
+    LANE_KEYS: Object.freeze(["D", "F", "J", "K"]),
+    LANE_CODES: Object.freeze(["KeyD", "KeyF", "KeyJ", "KeyK"]),
+    BOARD: Object.freeze({
+      LANE_COUNT: 4,
+      LANE_WIDTH: 76,
+      LANE_TOP_Y: 82,
+      LANE_BOTTOM_Y: 548,
+      HIT_LINE_Y: 472,
+      START_X: 328
+    }),
     STATES: Object.freeze({
       MENU: "MENU",
       PLAYING: "PLAYING",

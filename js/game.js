@@ -24,6 +24,24 @@
         this.config.COLORS
       );
 
+      this.player = new window.RhythmDuel.Entities.Duelist(
+        164,
+        380,
+        1,
+        this.config.COLORS.CYAN,
+        this.config.COLORS.GOLD,
+        "PLAYER"
+      );
+
+      this.opponent = new window.RhythmDuel.Entities.Duelist(
+        796,
+        380,
+        -1,
+        this.config.COLORS.MAGENTA,
+        this.config.COLORS.GOLD,
+        "OPPONENT"
+      );
+
       this._loop = this._loop.bind(this);
     }
 
@@ -118,13 +136,17 @@
       if (this.state === STATES.MENU) {
         this._drawTitleScreen(ctx, width, height, colors);
       } else if (this.state === STATES.PLAYING) {
+        this._drawArenaScene(ctx, colors);
         this._drawPlayingHUD(ctx, width, height, colors);
       } else if (this.state === STATES.PAUSED) {
+        this._drawArenaScene(ctx, colors);
         this._drawPlayingHUD(ctx, width, height, colors);
         this._drawStatusOverlay(ctx, width, height, colors, "PAUSED", "PRESS P TO RESUME", colors.GOLD);
       } else if (this.state === STATES.WIN) {
+        this._drawArenaScene(ctx, colors);
         this._drawStatusOverlay(ctx, width, height, colors, "YOU WIN", "PRESS ENTER TO PLAY AGAIN", colors.CYAN);
       } else if (this.state === STATES.LOSE) {
+        this._drawArenaScene(ctx, colors);
         this._drawStatusOverlay(ctx, width, height, colors, "YOU LOSE", "PRESS ENTER TO RETRY", colors.MAGENTA);
       }
     }
@@ -216,6 +238,19 @@
       ctx.restore();
     }
 
+    _drawArenaScene(ctx, colors) {
+      window.RhythmDuel.Entities.drawArena(
+        ctx,
+        this.config.BOARD,
+        this.config.LANE_KEYS,
+        this.config.LANE_CODES,
+        colors,
+        this.input
+      );
+      this.player.draw(ctx, this.elapsed);
+      this.opponent.draw(ctx, this.elapsed);
+    }
+
     _drawPlayingHUD(ctx, width, height, colors) {
       const level = this.levels[this.currentLevelIndex] || this.levels[0];
 
@@ -244,11 +279,6 @@
       ctx.textAlign = "right";
       ctx.fillStyle = colors.MUTED;
       ctx.fillText("P: PAUSE", width - 20, 24);
-
-      ctx.textAlign = "center";
-      ctx.font = "600 22px system-ui, -apple-system, Segoe UI, sans-serif";
-      ctx.fillStyle = colors.WHITE;
-      ctx.fillText("STATE: " + this.state, width * 0.5, height * 0.45);
       ctx.restore();
     }
 
