@@ -10,6 +10,7 @@ A plain JavaScript 2D canvas rhythm game rendered on a `960x600` canvas.
 - Audio timing: Notes are timed from `AudioContext.currentTime` using the level's BPM, initialized only after a click or key press.
 - Attack patterns: Each level stores `{ beat, lane }` arrays in `js/levels.js` that spawn falling notes reaching the hit line on beat.
 - Turn phases: Opponent plays the pattern during `LISTEN` (with Web Audio tones), then the player repeats it on beat during `COUNTER`.
+- Timing judgement: `<= 60 ms` is `PERFECT`, `<= 120 ms` is `GOOD`, otherwise `MISS`. Each note is judged once.
 
 ## Project Structure
 - `index.html` — Entry page containing the `960x600` `<canvas>`.

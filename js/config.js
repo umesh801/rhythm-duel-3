@@ -9,6 +9,10 @@
     FIXED_MAX_DT: 0.033,
     TOTAL_LEVELS: 5,
     NOTE_APPROACH_TIME: 1.6,
+    TIMING: Object.freeze({
+      PERFECT: 0.06,
+      GOOD: 0.12
+    }),
     LANE_KEYS: Object.freeze(["D", "F", "J", "K"]),
     LANE_CODES: Object.freeze(["KeyD", "KeyF", "KeyJ", "KeyK"]),
     BOARD: Object.freeze({

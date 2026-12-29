@@ -25,6 +25,8 @@
       this.turnPhase = this.config.PHASES.LISTEN;
       this.phaseEndTime = 0;
       this.laneFreqs = [261.63, 329.63, 392.0, 523.25];
+      this.lastJudgement = null;
+      this.judgementTimer = 0;
 
       this._onFirstGesture = this._handleFirstGesture.bind(this);
 
@@ -139,6 +141,8 @@
           beat: entry.beat,
           time: time,
           triggered: false,
+          judged: false,
+          judgement: null,
           hit: false
         });
       }
@@ -166,12 +170,25 @@
       }
     }
 
+    _judgeNote(note, result) {
+      if (!note || note.judged) {
+        return;
+      }
+      note.judged = true;
+      note.judgement = result;
+      note.hit = result !== "MISS";
+      this.lastJudgement = result;
+      this.judgementTimer = 0.65;
+    }
+
     _updateTurnPhase() {
       if (this.state !== this.config.STATES.PLAYING) {
         return;
       }
 
       const PHASES = this.config.PHASES;
+      const TIMING = this.config.TIMING;
+
       if (this.turnPhase === PHASES.LISTEN) {
         for (let i = 0; i < this.notes.length; i += 1) {
           const note = this.notes[i];
@@ -185,13 +202,38 @@
         for (let lane = 0; lane < laneCodes.length; lane += 1) {
           if (this.input.wasPressed(laneCodes[lane])) {
             this._playTone(lane, false);
+            let candidate = null;
+            let bestDiff = Infinity;
+
             for (let i = 0; i < this.notes.length; i += 1) {
               const note = this.notes[i];
-              if (!note.hit && note.lane === lane && Math.abs(note.time - this.songTime) <= 0.18) {
-                note.hit = true;
-                break;
+              if (note.judged || note.lane !== lane) {
+                continue;
+              }
+              const diff = Math.abs(note.time - this.songTime);
+              if (diff < bestDiff) {
+                bestDiff = diff;
+                candidate = note;
               }
             }
+
+            if (candidate) {
+              if (bestDiff <= TIMING.PERFECT) {
+                this._judgeNote(candidate, "PERFECT");
+              } else if (bestDiff <= TIMING.GOOD) {
+                this._judgeNote(candidate, "GOOD");
+              } else {
+                this._judgeNote(candidate, "MISS");
+              }
+            }
+          }
+        }
+
+        // Auto-miss any unjudged notes that have passed the GOOD window
+        for (let i = 0; i < this.notes.length; i += 1) {
+          const note = this.notes[i];
+          if (!note.judged && this.songTime - note.time > TIMING.GOOD) {
+            this._judgeNote(note, "MISS");
           }
         }
       }
@@ -257,6 +299,9 @@
       }
 
       this.elapsed += dt;
+      if (this.judgementTimer > 0) {
+        this.judgementTimer = Math.max(0, this.judgementTimer - dt);
+      }
       this._updateSongTime();
       this._updateTurnPhase();
       for (let i = 0; i < this.particles.length; i += 1) {
@@ -421,6 +466,29 @@
 
       this.player.draw(ctx, this.elapsed);
       this.opponent.draw(ctx, this.elapsed);
+
+      if (this.judgementTimer > 0 && this.lastJudgement) {
+        const jColor =
+          this.lastJudgement === "PERFECT"
+            ? colors.CYAN
+            : this.lastJudgement === "GOOD"
+              ? colors.GOLD
+              : colors.MAGENTA;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, this.judgementTimer / 0.25);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = "900 28px system-ui, -apple-system, Segoe UI, sans-serif";
+        ctx.fillStyle = jColor;
+        ctx.shadowColor = jColor;
+        ctx.shadowBlur = 12;
+        ctx.fillText(
+          this.lastJudgement,
+          board.START_X + (board.LANE_COUNT * board.LANE_WIDTH) * 0.5,
+          board.HIT_LINE_Y - 56
+        );
+        ctx.restore();
+      }
     }
 
     _drawPlayingHUD(ctx, width, height, colors) {
