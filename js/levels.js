@@ -45,25 +45,28 @@
     Object.freeze({
       id: 3,
       name: "Syncopate",
-      bpm: 128,
+      bpm: 105,
       accent: "#ffd166",
+      activeLanes: 4,
+      keyHints: false,
+      hasHazard: true,
+      hazards: Object.freeze([
+        Object.freeze({ warnBeat: 1.5, activeBeat: 2.5, lane: 1 }),
+        Object.freeze({ warnBeat: 5, activeBeat: 6, lane: 3 })
+      ]),
       attackPattern: Object.freeze([
         { beat: 2, lane: 0 },
         { beat: 2.5, lane: 2 },
-        { beat: 3, lane: 1 },
-        { beat: 3.5, lane: 3 },
-        { beat: 4, lane: 0 },
-        { beat: 4.5, lane: 3 },
-        { beat: 5, lane: 2 },
-        { beat: 5.5, lane: 1 },
-        { beat: 6, lane: 0 },
+        { beat: 3.5, lane: 1 },
+        { beat: 4, lane: 3 },
+        { beat: 4.5, lane: 0 },
+        { beat: 5.5, lane: 3 },
+        { beat: 6, lane: 2 },
         { beat: 6.5, lane: 1 },
-        { beat: 7, lane: 2 },
-        { beat: 7.5, lane: 3 },
+        { beat: 7.5, lane: 0 },
         { beat: 8, lane: 2 },
-        { beat: 8.5, lane: 0 },
-        { beat: 9, lane: 3 },
-        { beat: 9.5, lane: 1 }
+        { beat: 8.5, lane: 3 },
+        { beat: 9, lane: 1 }
       ])
     }),
     Object.freeze({
