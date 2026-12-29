@@ -37,6 +37,10 @@
       this.hazards = [];
       this.bossStageIndex = 0;
 
+      this.laneFlash = [0, 0, 0, 0];
+      this.sparks = [];
+      this.comboPulse = 0;
+
       this.storageKey = "rhythm_duel_save_v1";
       this.unlockedLevel = 1;
       this.bestScores = {};
@@ -303,6 +307,10 @@
       this.hazard = null;
       this.hazards = [];
       this.bossStageIndex = 0;
+
+      this.laneFlash = [0, 0, 0, 0];
+      this.sparks = [];
+      this.comboPulse = 0;
       this.lastJudgement = null;
       this.judgementTimer = 0;
       this._startTurnPhase(this.config.PHASES.LISTEN);
@@ -334,17 +342,51 @@
 
       if (result === "PERFECT") {
         this.combo += 1;
+        this.comboPulse = 1;
         this.score += 300 + (this.combo - 1) * 50;
         const damage = combat.PERFECT_DAMAGE + Math.min(this.combo - 1, 10) * combat.COMBO_BONUS_PER_STACK;
         this.opponentHp = Math.max(0, this.opponentHp - damage);
+        this.player.triggerAnim("attack", 0.22);
+        this.opponent.triggerAnim("hurt", 0.22);
+        this.laneFlash[note.lane] = 1;
+        this.sparks.push(
+          ...window.RhythmDuel.Entities.spawnHitSparks(
+            this.config.BOARD.START_X + note.lane * this.config.BOARD.LANE_WIDTH + this.config.BOARD.LANE_WIDTH * 0.5,
+            this.config.BOARD.HIT_LINE_Y,
+            this.config.COLORS.CYAN,
+            12
+          )
+        );
       } else if (result === "GOOD") {
         this.combo += 1;
+        this.comboPulse = 0.7;
         this.score += 150 + (this.combo - 1) * 25;
         const damage = combat.GOOD_DAMAGE + Math.min(this.combo - 1, 10) * combat.COMBO_BONUS_PER_STACK;
         this.opponentHp = Math.max(0, this.opponentHp - damage);
+        this.player.triggerAnim("attack", 0.18);
+        this.opponent.triggerAnim("hurt", 0.18);
+        this.laneFlash[note.lane] = 0.8;
+        this.sparks.push(
+          ...window.RhythmDuel.Entities.spawnHitSparks(
+            this.config.BOARD.START_X + note.lane * this.config.BOARD.LANE_WIDTH + this.config.BOARD.LANE_WIDTH * 0.5,
+            this.config.BOARD.HIT_LINE_Y,
+            this.config.COLORS.GOLD,
+            8
+          )
+        );
       } else {
         this.combo = 0;
+        this.comboPulse = 0;
         this.playerHp = Math.max(0, this.playerHp - combat.MISS_DAMAGE);
+        this.player.triggerAnim("hurt", 0.22);
+        this.sparks.push(
+          ...window.RhythmDuel.Entities.spawnHitSparks(
+            this.config.BOARD.START_X + note.lane * this.config.BOARD.LANE_WIDTH + this.config.BOARD.LANE_WIDTH * 0.5,
+            this.config.BOARD.HIT_LINE_Y,
+            this.config.COLORS.MAGENTA,
+            8
+          )
+        );
       }
 
       if (this.opponentHp <= 0) {
@@ -369,6 +411,8 @@
           if (!note.triggered && this.songTime >= note.time) {
             note.triggered = true;
             this._playTone(note.lane, true);
+            this.laneFlash[note.lane] = 0.75;
+            this.opponent.triggerAnim("attack", 0.2);
           }
         }
       } else if (this.turnPhase === PHASES.COUNTER) {
@@ -553,6 +597,22 @@
       if (this.judgementTimer > 0) {
         this.judgementTimer = Math.max(0, this.judgementTimer - dt);
       }
+      if (this.comboPulse > 0) {
+        this.comboPulse = Math.max(0, this.comboPulse - dt * 3.5);
+      }
+      for (let i = 0; i < this.laneFlash.length; i += 1) {
+        if (this.laneFlash[i] > 0) {
+          this.laneFlash[i] = Math.max(0, this.laneFlash[i] - dt * 3.8);
+        }
+      }
+      for (let i = this.sparks.length - 1; i >= 0; i -= 1) {
+        this.sparks[i].update(dt);
+        if (this.sparks[i].life <= 0) {
+          this.sparks.splice(i, 1);
+        }
+      }
+      this.player.updateAnim(dt);
+      this.opponent.updateAnim(dt);
       this._updateSongTime();
       this._updateTurnPhase();
       for (let i = 0; i < this.particles.length; i += 1) {
@@ -768,6 +828,18 @@
       const travelDistance = board.HIT_LINE_Y - board.LANE_TOP_Y;
       const laneColors = [colors.CYAN, colors.GOLD, colors.GOLD, colors.MAGENTA];
 
+      for (let i = 0; i < this.laneFlash.length; i += 1) {
+        if (this.laneFlash[i] <= 0) {
+          continue;
+        }
+        const fx = board.START_X + i * board.LANE_WIDTH;
+        ctx.save();
+        ctx.globalAlpha = this.laneFlash[i] * 0.28;
+        ctx.fillStyle = laneColors[i];
+        ctx.fillRect(fx, board.LANE_TOP_Y, board.LANE_WIDTH, board.LANE_BOTTOM_Y - board.LANE_TOP_Y);
+        ctx.restore();
+      }
+
       if (this.turnPhase === this.config.PHASES.COUNTER) {
         for (let h = 0; h < this.hazards.length; h += 1) {
           const hz = this.hazards[h];
@@ -828,6 +900,10 @@
       this.player.draw(ctx, this.elapsed);
       this.opponent.draw(ctx, this.elapsed);
 
+      for (let i = 0; i < this.sparks.length; i += 1) {
+        this.sparks[i].draw(ctx);
+      }
+
       const level = this.levels[this.currentLevelIndex] || this.levels[0];
       if (level.keyHints && this.turnPhase === this.config.PHASES.COUNTER) {
         const activeCount = level.activeLanes || this.config.BOARD.LANE_COUNT;
@@ -869,16 +945,18 @@
       );
 
       if (this.combo > 0) {
+        const pulseScale = 1 + this.comboPulse * 0.35;
         ctx.save();
+        ctx.translate(
+          board.START_X + (board.LANE_COUNT * board.LANE_WIDTH) * 0.5,
+          board.LANE_TOP_Y + 26
+        );
+        ctx.scale(pulseScale, pulseScale);
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.font = "800 18px system-ui, -apple-system, Segoe UI, sans-serif";
         ctx.fillStyle = colors.GOLD;
-        ctx.fillText(
-          "COMBO " + this.combo + "x",
-          board.START_X + (board.LANE_COUNT * board.LANE_WIDTH) * 0.5,
-          board.LANE_TOP_Y + 26
-        );
+        ctx.fillText("COMBO " + this.combo + "x", 0, 0);
         ctx.restore();
       }
 

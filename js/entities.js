@@ -50,6 +50,59 @@
     return list;
   }
 
+  class HitSpark {
+    constructor(x, y, vx, vy, color, size, life) {
+      this.x = x;
+      this.y = y;
+      this.vx = vx;
+      this.vy = vy;
+      this.color = color;
+      this.size = size;
+      this.life = life;
+      this.maxLife = life;
+    }
+
+    update(dt) {
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+      this.vy += 180 * dt;
+      this.life -= dt;
+    }
+
+    draw(ctx) {
+      if (this.life <= 0) {
+        return;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, this.life / this.maxLife);
+      ctx.fillStyle = this.color;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function spawnHitSparks(x, y, color, count) {
+    const sparks = [];
+    for (let i = 0; i < count; i += 1) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const speed = 90 + Math.random() * 140;
+      sparks.push(
+        new HitSpark(
+          x,
+          y,
+          Math.cos(angle) * speed,
+          Math.sin(angle) * speed - 40,
+          color,
+          2 + Math.random() * 2.5,
+          0.25 + Math.random() * 0.2
+        )
+      );
+    }
+    return sparks;
+  }
+
   class Duelist {
     constructor(x, y, facing, primaryColor, accentColor, label) {
       this.x = x;
@@ -58,11 +111,33 @@
       this.primaryColor = primaryColor;
       this.accentColor = accentColor;
       this.label = label;
+      this.animTimer = 0;
+      this.animType = null;
+    }
+
+    triggerAnim(type, duration) {
+      this.animType = type;
+      this.animTimer = duration || 0.22;
+    }
+
+    updateAnim(dt) {
+      if (this.animTimer > 0) {
+        this.animTimer = Math.max(0, this.animTimer - dt);
+        if (this.animTimer === 0) {
+          this.animType = null;
+        }
+      }
     }
 
     draw(ctx, elapsed) {
       const bob = Math.sin(elapsed * 4 + (this.facing > 0 ? 0 : Math.PI)) * 5;
-      const cx = this.x;
+      let offsetX = 0;
+      if (this.animTimer > 0 && this.animType === "attack") {
+        offsetX = this.facing * 26 * (this.animTimer / 0.22);
+      } else if (this.animTimer > 0 && this.animType === "hurt") {
+        offsetX = -this.facing * 14 * (this.animTimer / 0.22);
+      }
+      const cx = this.x + offsetX;
       const cy = this.y + bob;
 
       ctx.save();
@@ -271,6 +346,8 @@
   window.RhythmDuel.Entities = {
     AmbientParticle,
     createAmbientParticles,
+    HitSpark,
+    spawnHitSparks,
     Duelist,
     drawArena,
     drawNote

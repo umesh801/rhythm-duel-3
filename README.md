@@ -20,6 +20,7 @@ A plain JavaScript 2D canvas rhythm game rendered on a `960x600` canvas.
 - Level 4 overdrive: Runs at `120 BPM` with double notes and marked fake-out notes (`X`) that must not be pressed.
 - Level 5 boss: Runs at `135 BPM` across 3 escalating stages with long patterns, multiple lane hazards, double notes, and fake-outs.
 - Level select & save: Select unlocked levels on the menu (`←`/`→` or click). Unlock order and best scores persist in `localStorage` inside `try/catch`.
+- Visual juice: Lane flashes, radial hit sparks, duelist attack/counter lunge & recoil animations, and a scaling combo pulse.
 
 ## Project Structure
 - `index.html` — Entry page containing the `960x600` `<canvas>`.
